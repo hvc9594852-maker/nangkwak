@@ -535,6 +535,31 @@ body.hide-ui .ind b{width:60px;height:60px;transform:translateY(-9px) rotate(-45
 .synccard b{display:block;font-weight:600}.synccard small{display:block;color:var(--soft);font-size:13px}
 .sdot{flex:none;width:14px;height:14px;border-radius:50%;background:#c9c2a8;box-shadow:0 0 0 4px rgba(201,194,168,.25)}
 .sdot.ok{background:#2f9a5d;box-shadow:0 0 0 4px rgba(47,154,93,.2)}.sdot.busy{background:#e0a23c;animation:pulse 1.4s infinite}.sdot.off{background:#c9c2a8}
+
+/* ===== performance (mobile 60fps) ===== */
+.blobs{background:radial-gradient(60vmax 60vmax at -10% -5%,rgba(251,232,111,.45),transparent 60%),radial-gradient(55vmax 55vmax at 110% 45%,rgba(247,195,203,.45),transparent 60%),radial-gradient(50vmax 50vmax at 15% 110%,rgba(159,211,178,.45),transparent 60%)}
+.blobs i{display:none}
+:root.night .blobs{opacity:.3}
+@keyframes inR{from{opacity:0;transform:translate3d(40px,0,0)}}
+@keyframes inL{from{opacity:0;transform:translate3d(-40px,0,0)}}
+.view.e-r,.view.e-l{animation-duration:.38s}
+.top{transition:transform .4s cubic-bezier(.32,1.2,.5,1),opacity .2s,background-color .2s;will-change:transform}
+body.scrolled .top,.pg-top,.dock,#mini,.toast{-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+.gglass,.nav{-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%)}
+.sheet{-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);will-change:transform}
+.mask{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(30,50,38,.42)}
+.search.lgx,.fold-btn.lgx{-webkit-backdrop-filter:none;backdrop-filter:none}
+.nav{will-change:transform;transition:transform .45s cubic-bezier(.32,1.25,.5,1)!important}
+body.hide-ui .nav{height:76px;width:min(520px,calc(100% - 28px));bottom:calc(12px + env(safe-area-inset-bottom));transform:translate3d(-50%,10px,0) scale(.78)}
+body.hide-ui .nav button,body.hide-ui .ind{height:76px}
+body.hide-ui .nav .ic{width:50px;height:50px}
+body.hide-ui .nav .ic svg{width:30px;height:30px}
+body.hide-ui .nav button.on .ic{transform:translateY(-8px) scale(1.08)}
+body.hide-ui .ind b{width:88px;height:88px;transform:translateY(-14px) rotate(-45deg)}
+#mini{will-change:transform,opacity}
+.page{will-change:transform}
+button,a,label{touch-action:manipulation}
+.item,.card2,.sumbox,.wc,.ord,.stat,.cat,.set button,.pick,.rec,.sum{contain:layout paint}
 </style>
 </head>
 <body>
@@ -742,9 +767,9 @@ function go(v){
  if(!VIEWS.includes(v))v='home';
  const dir=VIEWS.indexOf(v)>=VIEWS.indexOf(cur)?'e-r':'e-l',same=v===cur&&$('#v-'+v).classList.contains('on');
  cur=v;$$('.view').forEach(s=>{s.classList.remove('e-r','e-l');s.classList.toggle('on',s.id==='v-'+v)});
- const vw=$('#v-'+v);if(!same){void vw.offsetWidth;vw.classList.add(dir);reveal(vw)}setNav(v);
+ const vw=$('#v-'+v);if(!same){vw.classList.add(dir);if(!vw.__seen){vw.__seen=1;reveal(vw)}}setNav(v);
  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
- window.scrollTo(0,0);document.body.classList.remove('scrolled','hide-ui');if(v==='portfolio'){renderCar();renderHold()}
+ window.scrollTo(0,0);document.body.classList.remove('scrolled','hide-ui');window.__resetUI&&window.__resetUI();if(v==='portfolio'){requestAnimationFrame(()=>setTimeout(()=>{renderCar();renderHold()},0))}
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 // ---------- home ----------
@@ -1114,10 +1139,10 @@ function renderWatch(){const b=$('#watch');if(!b)return;b.innerHTML=wl.length?wl
 function renderHold(){const b=$('#hold');if(!b)return;const ks=Object.keys(H).sort((x,y)=>val(y)-val(x)),pend=orders.filter(o=>o.status==='pending').length;
  $('#ordLink').textContent='คำสั่งซื้อขาย'+(pend?` (${pend})`:'');
  b.innerHTML=ks.map(s=>{const a=BY[s],v=val(s),c=cost(s),g=v-c;return `<button class="item press" data-asset="${esc(s)}">${tkHTML(s,'lg tk')}<span><b>${esc(s)}</b><small>${f2(H[s].u,4)} ${a.cur==='USD'?'หุ้น':'หน่วย'} · ${K[a.k].t}</small></span><span class="r"><b class="num">฿${f2(v*FX)}</b><small class="num ${g>=0?'up':'down'}">${g>=0?'+':''}${f2(c?g/c*100:0)}%</small></span></button>`}).join('')||'<div class="empty">ยังไม่มีสินทรัพย์ เริ่มลงทุนจากหน้าค้นหาได้เลย</div>'}
-function tickTrade(){orders.forEach(o=>tryFill(o));Object.keys(SER).forEach(k=>{const s=SER[k],sym=k.replace(/(1D|1W|1M|3M|1Y|5Y)$/,''),p=s.pts.at(-1),np=BY[sym].p;p.c=np;p.h=Math.max(p.h,np);p.l=Math.min(p.l,np)});
+function tickTrade(busy){orders.forEach(o=>tryFill(o));Object.keys(SER).forEach(k=>{const s=SER[k],sym=k.replace(/(1D|1W|1M|3M|1Y|5Y)$/,''),p=s.pts.at(-1),np=BY[sym].p;p.c=np;p.h=Math.max(p.h,np);p.l=Math.min(p.l,np)});
  if(chart.sym&&pages.includes('pgStock')){drawChart();stockLive();const tp=$('#tpx');}
  if(pages.includes('pgTrade')&&T0&&$('#tpx')){$('#tpx').textContent=usdTH(BY[T0.sym])+f2(BY[T0.sym].p);if($('#sum'))updTrade()}
- renderWatch();if(cur==='portfolio')renderHold()}
+ if(!busy&&!pages.length){if(cur==='home')renderWatch();if(cur==='portfolio')renderHold()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b){closePage(b.closest('.page').id)}const t=e.target.closest('[data-trade]');if(t&&!t.disabled)openTrade(chart.sym,t.dataset.trade)},true);
 $('#ordLink').onclick=()=>openOrders('pending');
 
@@ -1441,19 +1466,24 @@ document.addEventListener('click',e=>{
 $('#langBtn').onclick=()=>{lang=lang==='th'?'en':'th';save();applyLang();renderHome()};
 // ---------- live ticks ----------
 function refresh(){renderHome();renderWatch();renderHold();if(cur==='portfolio'){const i=carIdx();renderCar();$('#car').scrollLeft=i*$('#car').clientWidth}renderResults()}
-setInterval(()=>{A.forEach(a=>{if(a.k==='saving'||a.k==='bond')return;const d=(Math.random()-0.5)*0.003;a.p*=1+d;a.c+=d*100});renderHome();$$('[data-p]').forEach(e=>e.textContent=money(BY[e.dataset.p]));tickTrade()},3000);
+setInterval(()=>{if(document.hidden)return;A.forEach(a=>{if(a.k==='saving'||a.k==='bond')return;const d=(Math.random()-0.5)*0.003;a.p*=1+d;a.c+=d*100});
+ const busy=performance.now()-(window.__lastScroll||0)<800;if(cur==='home'&&!pages.length&&!busy)renderHome();$$('[data-p]').forEach(e=>e.textContent=money(BY[e.dataset.p]));tickTrade(busy)},4000);
 // ---------- boot ----------
 document.documentElement.classList.toggle('night',night);
 drawNav();applyLang();renderHome();renderWatch();go(location.hash.slice(1)||'home');
-{let ly=scrollY,acc=0;addEventListener('scroll',()=>{const y=scrollY,d=y-ly;ly=y;const B=document.body.classList;B.toggle('scrolled',y>8);
- if(y<40){B.remove('hide-ui');acc=0;return}acc=(Math.sign(d)===Math.sign(acc)?acc:0)+d;if(acc>14)B.add('hide-ui');else if(acc<-14)B.remove('hide-ui')},{passive:true})}
+{let ly=scrollY,acc=0,tk=false,sc=null,hd=null;const B=document.body.classList;
+ const upd=()=>{tk=false;const y=scrollY,d=y-ly;ly=y;const s2=y>8;if(s2!==sc){sc=s2;B.toggle('scrolled',s2)}
+  let h=hd;if(y<40){h=false;acc=0}else{acc=(Math.sign(d)===Math.sign(acc)?acc:0)+d;if(acc>14)h=true;else if(acc<-14)h=false}
+  if(h!==hd){hd=h;B.toggle('hide-ui',!!h)}};
+ addEventListener('scroll',()=>{window.__lastScroll=performance.now();if(!tk){tk=true;requestAnimationFrame(upd)}},{passive:true});
+ window.__resetUI=()=>{hd=false;sc=false;acc=0}}
 $('#mini').onclick=()=>{document.body.classList.remove('hide-ui');scrollTo({top:0,behavior:'smooth'})};
 // swipe between tabs on touch screens
 {let sx,sy,ok;const m=$('main');m.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;ok=!e.target.closest('.car,.chips,input,.fig')},{passive:true});
  m.addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>80&&Math.abs(dx)>2*Math.abs(dy)){const i=VIEWS.indexOf(cur)+(dx<0?1:-1);if(i>=0&&i<VIEWS.length)go(VIEWS[i])}},{passive:true})}
 // ripple on press
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.press,.nav button,.side button');if(!b||b.closest('.nav'))return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement('span');if(getComputedStyle(b).position==='static')b.style.position='relative';b.style.overflow='hidden';s.className='ripple';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),650)});
-setTimeout(()=>{$('#splash').classList.add('out');reveal($('#v-'+cur));if(!getRisk())startRisk(false)},1500);setTimeout(()=>$('#splash').remove(),2400);
+setTimeout(()=>{$('#splash').classList.add('out');const _v=$('#v-'+cur);_v.__seen=1;reveal(_v);if(!getRisk())startRisk(false)},1500);setTimeout(()=>$('#splash').remove(),2400);
 }
 </script>
 </body>
